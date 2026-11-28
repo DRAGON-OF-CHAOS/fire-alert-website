@@ -2,134 +2,161 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FireAlert - Fire Monitoring</title>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FireAlert Dashboard</title>
 
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #101827;
-            color: white;
-        }
+<style>
+* {
+    box-sizing: border-box;
+}
 
-        header {
-            background: #1b2638;
-            padding: 20px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            border-bottom: 1px solid #344256;
-        }
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: white;
+}
 
-        header h1 {
-            margin: 0;
-            font-size: 25px;
-        }
+header {
+    background: #1b2638;
+    padding: 20px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #344256;
+}
 
-        .logo {
-            font-size: 30px;
-        }
+.logo {
+    font-size: 25px;
+    font-weight: bold;
+}
 
-        main {
-            max-width: 950px;
-            margin: 35px auto;
-            padding: 20px;
-        }
+main {
+    max-width: 1100px;
+    margin: 35px auto;
+    padding: 20px;
+}
 
-        .status {
-            background: #1b2638;
-            padding: 25px;
-            border-radius: 12px;
-            border-left: 5px solid #22c55e;
-            margin-bottom: 25px;
-        }
+h2 {
+    margin-bottom: 20px;
+}
 
-        .status h2 {
-            margin-top: 0;
-        }
+.status {
+    background: #1b2638;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+    border-left: 5px solid #eab308;
+}
 
-        .cards {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 20px;
-        }
+.status p {
+    color: #cbd5e1;
+}
 
-        .card {
-            background: #1b2638;
-            padding: 25px;
-            border-radius: 12px;
-        }
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
 
-        .number {
-            font-size: 35px;
-            font-weight: bold;
-            margin: 10px 0;
-        }
+.card {
+    background: #1b2638;
+    padding: 22px;
+    border-radius: 12px;
+    border: 1px solid #344256;
+}
 
-        .alerts {
-            margin-top: 25px;
-            background: #1b2638;
-            padding: 25px;
-            border-radius: 12px;
-        }
+.card h3 {
+    color: #94a3b8;
+    font-size: 15px;
+}
 
-        footer {
-            text-align: center;
-            color: #8995a7;
-            padding: 25px;
-        }
+.value {
+    font-size: 30px;
+    font-weight: bold;
+    margin: 15px 0 5px;
+}
 
-        @media (max-width: 550px) {
-            .cards {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+.alerts {
+    margin-top: 30px;
+    background: #1b2638;
+    padding: 22px;
+    border-radius: 12px;
+}
+
+.empty {
+    color: #94a3b8;
+    text-align: center;
+    padding: 30px 10px;
+}
+
+footer {
+    text-align: center;
+    color: #64748b;
+    padding: 30px;
+}
+
+@media(max-width: 700px) {
+    .cards {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
 </head>
 
 <body>
 
 <header>
-    <div class="logo">🔥</div>
-    <h1>FireAlert</h1>
+    <div class="logo">🔥 FireAlert</div>
+    <div>Community Protection System</div>
 </header>
 
 <main>
 
+    <h2>Monitoring Dashboard</h2>
+
     <section class="status">
-        <h2>System Status</h2>
-        <p>🟢 Website online</p>
-        <p>Waiting for ESP32 connection...</p>
+        <h3>ESP32 CONNECTION</h3>
+        <p>🟡 Waiting for ESP32 connection</p>
     </section>
 
     <section class="cards">
 
         <div class="card">
-            <h3>Total Fire Alerts</h3>
-            <div class="number" id="totalAlerts">0</div>
+            <h3>🔥 Total Fire Alerts</h3>
+            <div class="value" id="totalAlerts">0</div>
+            <small>Reported incidents</small>
         </div>
 
         <div class="card">
-            <h3>Active Alerts</h3>
-            <div class="number" id="activeAlerts">0</div>
+            <h3>🚨 Active Alerts</h3>
+            <div class="value" id="activeAlerts">0</div>
+            <small>Unresolved reports</small>
+        </div>
+
+        <div class="card">
+            <h3>💧 Water Flow</h3>
+            <div class="value" id="flowRate">-- L/min</div>
+            <small>YF-S401 sensor</small>
         </div>
 
     </section>
 
     <section class="alerts">
-        <h2>Recent Fire Alerts</h2>
-        <p id="noAlerts">No fire alerts received yet.</p>
+        <h2>🚨 Recent Fire Alerts</h2>
+
+        <div class="empty" id="noAlerts">
+            No fire reports received yet.
+        </div>
+
+        <div id="alertList"></div>
     </section>
 
 </main>
 
 <footer>
-    FireAlert Community Protection Project
+    FireAlert Project | ESP32 Monitoring System
 </footer>
 
 </body>
