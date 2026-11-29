@@ -7,9 +7,7 @@
 <title>FireAlert Dashboard</title>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -25,12 +23,10 @@ header {
     justify-content: space-between;
     align-items: center;
     border-bottom: 1px solid #344256;
+    gap: 15px;
 }
 
-.logo {
-    font-size: 25px;
-    font-weight: bold;
-}
+.logo { font-size: 25px; font-weight: bold; }
 
 main {
     max-width: 1100px;
@@ -38,9 +34,7 @@ main {
     padding: 20px;
 }
 
-h2 {
-    margin-bottom: 20px;
-}
+h2 { margin-bottom: 20px; }
 
 .status {
     background: #1b2638;
@@ -50,9 +44,10 @@ h2 {
     border-left: 5px solid #eab308;
 }
 
-.status p {
-    color: #cbd5e1;
-}
+.status p { color: #cbd5e1; }
+
+.status.online { border-left-color: #22c55e; }
+.status.offline { border-left-color: #ef4444; }
 
 .cards {
     display: grid;
@@ -91,6 +86,23 @@ h2 {
     padding: 30px 10px;
 }
 
+.alert-item {
+    padding: 15px;
+    margin-top: 12px;
+    background: #29364a;
+    border-left: 4px solid #ef4444;
+    border-radius: 8px;
+}
+
+.alert-item strong {
+    display: block;
+    margin-bottom: 7px;
+}
+
+.alert-item small {
+    color: #cbd5e1;
+}
+
 footer {
     text-align: center;
     color: #64748b;
@@ -98,9 +110,8 @@ footer {
 }
 
 @media(max-width: 700px) {
-    .cards {
-        grid-template-columns: 1fr;
-    }
+    .cards { grid-template-columns: 1fr; }
+    header { flex-direction: column; }
 }
 </style>
 </head>
@@ -116,9 +127,10 @@ footer {
 
     <h2>Monitoring Dashboard</h2>
 
-    <section class="status">
+    <section class="status" id="connectionStatus">
         <h3>ESP32 CONNECTION</h3>
-        <p>🟡 Waiting for ESP32 connection</p>
+        <p id="connectionText">🟡 Connecting to Google Sheets...</p>
+        <small id="lastUpdate">Waiting for data...</small>
     </section>
 
     <section class="cards">
@@ -132,7 +144,7 @@ footer {
         <div class="card">
             <h3>🚨 Active Alerts</h3>
             <div class="value" id="activeAlerts">0</div>
-            <small>Unresolved reports</small>
+            <small>Latest sensor reading</small>
         </div>
 
         <div class="card">
@@ -158,6 +170,121 @@ footer {
 <footer>
     FireAlert Project | ESP32 Monitoring System
 </footer>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbygGw2dGqn-nGLliVchk7faSiXTAGieEjjKMuN-lBVO0S1MLxRsHMyR7qtqnPymi_5m/exec";
+
+const REFRESH_INTERVAL = 5000;
+
+function updateDashboard(data) {
+    if (!data || !data.success) {
+        showError();
+        return;
+    }
+
+    document.getElementById("totalAlerts").textContent =
+        data.totalAlerts ?? 0;
+
+    document.getElementById("activeAlerts").textContent =
+        data.activeAlerts ?? 0;
+
+    document.getElementById("flowRate").textContent =
+        Number(data.flowRate ?? 0).toFixed(2) + " L/min";
+
+    const status = document.getElementById("connectionStatus");
+    const connectionText = document.getElementById("connectionText");
+    const lastUpdate = document.getElementById("lastUpdate");
+
+    if (data.lastReading) {
+        const readingDate = new Date(
+            data.lastReading.timestamp.replace(" ", "T")
+        );
+
+        const age = Date.now() - readingDate.getTime();
+
+        if (!Number.isNaN(age) && age <= 15000 && age >= -60000) {
+            status.className = "status online";
+            connectionText.textContent = "🟢 ESP32 connected — receiving data";
+        } else {
+            status.className = "status";
+            connectionText.textContent = "🟡 Google Sheets connected — no recent ESP32 reading";
+        }
+
+        lastUpdate.textContent =
+            "Last sensor reading: " + data.lastReading.timestamp;
+    } else {
+        status.className = "status";
+        connectionText.textContent =
+            "🟡 Google Sheets connected — waiting for ESP32 data";
+        lastUpdate.textContent = "No sensor readings yet.";
+    }
+
+    displayAlerts(data.recentAlerts || []);
+}
+
+function displayAlerts(alerts) {
+    const list = document.getElementById("alertList");
+    const empty = document.getElementById("noAlerts");
+
+    list.replaceChildren();
+
+    if (alerts.length === 0) {
+        empty.style.display = "block";
+        return;
+    }
+
+    empty.style.display = "none";
+
+    alerts.forEach(alert => {
+        const item = document.createElement("div");
+        item.className = "alert-item";
+
+        const title = document.createElement("strong");
+        title.textContent = "🚨 FIRE DETECTED";
+
+        const details = document.createElement("small");
+        details.textContent =
+            "Device: " + alert.device +
+            " | Location: " + alert.location +
+            " | Flow: " + Number(alert.flowRate).toFixed(2) +
+            " L/min | " + alert.timestamp;
+
+        item.append(title, details);
+        list.appendChild(item);
+    });
+}
+
+function showError() {
+    const status = document.getElementById("connectionStatus");
+    status.className = "status offline";
+    document.getElementById("connectionText").textContent =
+        "🔴 Unable to retrieve dashboard data";
+}
+
+function fetchDashboard() {
+    const script = document.createElement("script");
+
+    window.fireAlertCallback = function(data) {
+        updateDashboard(data);
+        script.remove();
+        delete window.fireAlertCallback;
+    };
+
+    script.onerror = function() {
+        showError();
+        script.remove();
+        delete window.fireAlertCallback;
+    };
+
+    script.src = API_URL +
+        "?callback=fireAlertCallback&t=" + Date.now();
+
+    document.body.appendChild(script);
+}
+
+fetchDashboard();
+setInterval(fetchDashboard, REFRESH_INTERVAL);
+</script>
 
 </body>
 </html>
